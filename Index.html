@@ -1,0 +1,1719 @@
+
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Consulta de Horarios Académicos UIS 2026</title>
+    <link href="https://fonts.googleapis.com/css2?family=Segoe+UI:wght@400;600;700&display=swap" rel="stylesheet">
+    <style>
+        :root {
+            --bg-body: #f8f9fa;
+            --white: #ffffff;
+            --border-color: #dee2e6;
+            --text-main: #333;
+            --blue-btn: #007bff;
+            --gray-btn: #6c757d;
+            --green-btn: #28a745;
+        }
+        .brand-footer { position: absolute; top: 10px; right: 20px; font-size: 10px; color: blue; font-weight: 600; }
+        body { font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; background-color: var(--bg-body); margin: 0; padding: 20px; color: var(--text-main); position: relative; }
+        .container { max-width: 1400px; margin: 0 auto; }
+        h1.main-title { text-align: center; font-size: 24px; margin-bottom: 30px; font-weight: 700; }
+        .card { background: var(--white); border: 1px solid var(--border-color); border-radius: 8px; padding: 20px; margin-bottom: 20px; box-shadow: 0 2px 4px rgba(0,0,0,0.05); }
+        .card-header { display: flex; align-items: center; font-weight: 700; margin-bottom: 15px; font-size: 1.1rem; }
+        .input-id { padding: 10px; border: 1px solid var(--border-color); border-radius: 4px; width: 350px; text-transform: uppercase; }
+        .grid-filters { display: flex; flex-wrap: wrap; gap: 10px; margin-bottom: 20px; }
+        select { padding: 8px; border: 1px solid var(--border-color); border-radius: 4px; min-width: 150px; background-color: #fff; cursor: pointer; }
+        .btn-group { display: flex; gap: 8px; }
+        button { border: none; padding: 10px 18px; border-radius: 4px; color: white; cursor: pointer; font-weight: 600; }
+        .btn-blue { background-color: var(--blue-btn); }
+        .btn-gray { background-color: var(--gray-btn); }
+        .btn-green { background-color: var(--green-btn); }
+        table { width: 100%; border-collapse: collapse; margin-top: 10px; }
+        th { background-color: #f2f2f2; border: 1px solid #ddd; padding: 12px; font-size: 13px; }
+        td { border: 1px solid #ddd; padding: 10px; font-size: 13px; text-align: center; }
+        .error { color: #dc3545; font-weight: bold; margin-top: 10px; display: none; }
+    </style>
+</head>
+<body>
+
+<div class="brand-footer">Creado por GInnova© 2026</div>
+<div class="container">
+    <h1 class="main-title">Programación horas de consulta Sede UIS Socorro 2026-1</h1>
+    
+    <div class="card">
+        <div class="card-header">🔍 Buscador (Docente o Asignatura)</div>
+        <div style="display: flex; align-items: center; gap: 10px;">
+            <input type="text" id="docId" class="input-id" placeholder="EJ: 123456 o CALCULO">
+            <button class="btn-blue" onclick="validarAcceso()">Consultar</button>
+        </div>
+        <p id="error-msg" class="error">No se encontraron resultados para la búsqueda.</p>
+    </div>
+
+    <div class="card">
+        <div class="card-header">🔎 Filtros de Selección</div>
+        <div class="grid-filters">
+            <select id="f-act"><option value="">Todas las Asignaturas</option></select>
+            <select id="f-dia"><option value="">Cualquier Día</option></select>
+            <select id="f-pro"><option value="">Todos los Programas</option></select>
+            <select id="f-cam"><option value="">Todos los Campus</option></select>
+        </div>
+        <div class="btn-group">
+            <button class="btn-blue" onclick="filtrar()">Aplicar Filtros</button>
+            <button class="btn-gray" onclick="limpiar()">Nueva Consulta / Limpiar</button>
+            <button class="btn-green" onclick="window.print()">Imprimir / PDF</button>
+        </div>
+    </div>
+
+    <div class="card">
+        <div class="card-header">Resultados de búsqueda</div>
+        <div id="search-info" style="margin-bottom: 15px; font-weight: bold; color: #0056b3;"></div>
+        <table id="main-table">
+            <thead>
+                <tr>
+                    <th>Actividad</th>
+                    <th>Grupo</th>
+                    <th>Día</th>
+                    <th>Horario</th>
+                    <th>Aula</th>
+                    <th>Campus</th>
+                    <th>Programa</th>
+                </tr>
+            </thead>
+            <tbody id="cuerpo">
+                <tr><td colspan="7">Ingrese un criterio para ver los resultados.</td></tr>
+            </tbody>
+        </table>
+    </div>
+</div>
+
+<script>
+    // Mapa para orden cronológico estricto
+    const mapaDias = {
+        " LUNES ": 1,
+        " MARTES ": 2,
+        " MIERCOLES ": 3,
+        " JUEVES ": 4,
+        " VIERNES ": 5,
+        " SABADO ": 6,
+        " DOMINGO ": 7
+    };
+
+    // Base de datos (Sin alteraciones)
+    const baseDeDatos = [ 
+     { "ac": " GESTION CONTABLE Y FINANCIERA (Turismo) ",
+    "g": "T1",
+    "d": " MARTES ",
+    "h": "11:00 - 12:00",
+    "au": "218-BICENTENARIO",
+    "c": " BICENTENARIO ",
+    "p": " TURISMO ",
+    "doc": "13822902"
+  },
+  {
+    "ac": " INGLES II ",
+    "g": "T1",
+    "d": " MARTES ",
+    "h": "17:00 - 18:00",
+    "au": "218-BICENTENARIO",
+    "c": " BICENTENARIO ",
+    "p": " TURISMO ",
+    "doc": "32296559"
+  },
+  {
+    "ac": " GEOGRAFIA TURISTICA (Turismo) ",
+    "g": "T1",
+    "d": " MARTES ",
+    "h": "7:00 - 8:00",
+    "au": "301-BICENTENARIO",
+    "c": " BICENTENARIO ",
+    "p": " TURISMO ",
+    "doc": "37748146"
+  },
+  {
+    "ac": " MERCADEO TURISTICOII (Turismo) ",
+    "g": "T1",
+    "d": " JUEVES ",
+    "h": "10:00 - 11:00",
+    "au": "216-BICENTENARIO",
+    "c": " BICENTENARIO ",
+    "p": " TURISMO ",
+    "doc": "37893268"
+  },
+  {
+    "ac": " TALLER DE LENGUAJE ",
+    "g": "T1",
+    "d": " MARTES ",
+    "h": "16:00 - 17:00",
+    "au": "116-BICENTENARIO",
+    "c": " BICENTENARIO ",
+    "p": " TURISMO ",
+    "doc": "52458988"
+  },
+  {
+    "ac": " SERVICIOS DE ALIMENTACION (Turismo) ",
+    "g": "T1",
+    "d": " VIERNES ",
+    "h": "19:00 - 20:00",
+    "au": "308-BICENTENARIO",
+    "c": " BICENTENARIO ",
+    "p": " TURISMO ",
+    "doc": "1101048479"
+  },
+  {
+    "ac": " MATEMATICAS (Turismo) ",
+    "g": "T1",
+    "d": " JUEVES ",
+    "h": "19:00 - 20:00",
+    "au": "118-BICENTENARIO",
+    "c": " BICENTENARIO ",
+    "p": " TURISMO ",
+    "doc": "91261107"
+  },
+  {
+    "ac": " SERVICIOS DE ALOJAMIENTO (Turismo) ",
+    "g": "T1",
+    "d": " MARTES ",
+    "h": "10:00 - 11:00",
+    "au": "309-BICENTENARIO",
+    "c": " BICENTENARIO ",
+    "p": " TURISMO ",
+    "doc": "91492007"
+  },
+  {
+    "ac": " VISION DEL TURISMO MUNDIAL (Turismo) ",
+    "g": "T1",
+    "d": " VIERNES ",
+    "h": "10:00 - 11:00",
+    "au": "308-BICENTENARIO",
+    "c": " BICENTENARIO ",
+    "p": " TURISMO ",
+    "doc": "91492007"
+  },
+  {
+    "ac": " HISTORIA TURISTICA UNIVERSAL ",
+    "g": "T1",
+    "d": " MIERCOLES ",
+    "h": "10:00 - 11:00",
+    "au": "215-BICENTENARIO",
+    "c": " BICENTENARIO ",
+    "p": " TURISMO ",
+    "doc": "63301660"
+  },
+  {
+    "ac": " ECOTURISMO (Turismo) ",
+    "g": "T1",
+    "d": " MIERCOLES ",
+    "h": "16:00 - 17:00",
+    "au": "309-BICENTENARIO",
+    "c": " BICENTENARIO ",
+    "p": " TURISMO ",
+    "doc": "13354995"
+  },
+  {
+    "ac": " BIOLOGIA (Turismo) ",
+    "g": "T1",
+    "d": " MIERCOLES ",
+    "h": "19:00 - 20:00",
+    "au": "302-BICENTENARIO",
+    "c": " BICENTENARIO ",
+    "p": " TURISMO ",
+    "doc": "13354995"
+  },
+  {
+    "ac": " GERENCIA DE LA CALIDAD (Turismo) ",
+    "g": "T1",
+    "d": " LUNES ",
+    "h": "14:00 - 15:00",
+    "au": "307-BICENTENARIO",
+    "c": " BICENTENARIO ",
+    "p": " TURISMO ",
+    "doc": "37947479"
+  },
+  {
+    "ac": " ARQUITECTURA DEL PATRIMONIO ",
+    "g": "AR1",
+    "d": " MARTES ",
+    "h": "16:00 - 17:00",
+    "au": "216-BICENTENARIO",
+    "c": " BICENTENARIO ",
+    "p": " ARQUITECTURA ",
+    "doc": "37860377"
+  },
+  {
+    "ac": " TALLER DEL LENGUAJE ",
+    "g": "AR1",
+    "d": " LUNES ",
+    "h": "17:00 - 18:00",
+    "au": "118-BICENTENARIO",
+    "c": " BICENTENARIO ",
+    "p": " ARQUITECTURA ",
+    "doc": "52458988"
+  },
+  {
+    "ac": " HISTORIA DE LA ARQUITECTURA I ",
+    "g": "AR1",
+    "d": " VIERNES ",
+    "h": "9:00 - 11:00",
+    "au": "118-BICENTENARIO",
+    "c": " BICENTENARIO ",
+    "p": " ARQUITECTURA ",
+    "doc": "63301660"
+  },
+  {
+    "ac": " HISTORIA DE LA ARQUITECTURA II ",
+    "g": "AR1",
+    "d": " JUEVES ",
+    "h": "16:00 - 17:00",
+    "au": "311-BICENTENARIO",
+    "c": " BICENTENARIO ",
+    "p": " ARQUITECTURA ",
+    "doc": "63301660"
+  },
+  {
+    "ac": " HISTORIA DE LA ARQUITECTURA II ",
+    "g": "AR1",
+    "d": " VIERNES ",
+    "h": "11:00 - 12:00",
+    "au": "311-BICENTENARIO",
+    "c": " BICENTENARIO ",
+    "p": " ARQUITECTURA ",
+    "doc": "63301660"
+  },
+  {
+    "ac": " INTRODUCCION A LA ARQUITECTURA BIOCLIMATICA ",
+    "g": "AR1",
+    "d": " MIERCOLES ",
+    "h": "17:00 - 18:00",
+    "au": "310-BICENTENARIO",
+    "c": " BICENTENARIO ",
+    "p": " ARQUITECTURA ",
+    "doc": "79942127"
+  },
+  {
+    "ac": " LENGUA EXTRANJERA II: INGLES ",
+    "g": "AR1",
+    "d": " MARTES ",
+    "h": "17:00 - 18:00",
+    "au": "308-BICENTENARIO",
+    "c": " BICENTENARIO ",
+    "p": " ARQUITECTURA ",
+    "doc": "1098738240"
+  },
+  {
+    "ac": " ARQUITECTURA DEL PATRIMONIO ",
+    "g": "AR2",
+    "d": " MARTES ",
+    "h": "17:00 - 18:00",
+    "au": "216-BICENTENARIO",
+    "c": " BICENTENARIO ",
+    "p": " ARQUITECTURA ",
+    "doc": "37860377"
+  },
+  {
+    "ac": " LENGUA EXTRANJERA II: INGLES ",
+    "g": "AR2",
+    "d": " MIERCOLES ",
+    "h": "17:00 - 18:00",
+    "au": "308-BICENTENARIO",
+    "c": " BICENTENARIO ",
+    "p": " ARQUITECTURA ",
+    "doc": "1098738240"
+  },
+  {
+    "ac": " LENGUA EXTRANJERA I: INGLES ",
+    "g": "AR2",
+    "d": " JUEVES ",
+    "h": "15:00 - 16:00",
+    "au": "309-BICENTENARIO",
+    "c": " BICENTENARIO ",
+    "p": " ARQUITECTURA ",
+    "doc": "1098663011"
+  },
+  {
+    "ac": " INTRODUCCION AL ALGEBRA LINEAL ",
+    "g": "IC1",
+    "d": " MIERCOLES ",
+    "h": "9:00 - 10:00",
+    "au": "216-BICENTENARIO",
+    "c": " BICENTENARIO ",
+    "p": " INGENIERIA DE LA CONSTRUCCION ",
+    "doc": "13831457"
+  },
+  {
+    "ac": " LENGUA EXTRANJERA I: INGLES ",
+    "g": "IC1",
+    "d": " MIERCOLES ",
+    "h": "16:00 - 17:00",
+    "au": "218-BICENTENARIO",
+    "c": " BICENTENARIO ",
+    "p": " INGENIERIA DE LA CONSTRUCCION ",
+    "doc": "32296559"
+  },
+  {
+    "ac": " LENGUA EXTRANJERA II: INGLES ",
+    "g": "IC1",
+    "d": " MIERCOLES ",
+    "h": "17:00 - 18:00",
+    "au": "218-BICENTENARIO",
+    "c": " BICENTENARIO ",
+    "p": " INGENIERIA DE LA CONSTRUCCION ",
+    "doc": "32296559"
+  },
+  {
+    "ac": " ESTATICA ",
+    "g": "IC1",
+    "d": " LUNES ",
+    "h": "14:00 - 15:00",
+    "au": "309-BICENTENARIO",
+    "c": " BICENTENARIO ",
+    "p": " INGENIERIA DE LA CONSTRUCCION ",
+    "doc": "JAVIER A"
+  },
+  {
+    "ac": " ESTADISTICA DESCRIPTIVA ",
+    "g": "IC1",
+    "d": " MIERCOLES ",
+    "h": "17:00 - 18:00",
+    "au": "116-BICENTENARIO",
+    "c": " BICENTENARIO ",
+    "p": " INGENIERIA DE LA CONSTRUCCION ",
+    "doc": "91107035"
+  },
+  {
+    "ac": " LENGUA EXTRANJERA III: INGLES ",
+    "g": "IC1",
+    "d": " LUNES ",
+    "h": "19:00 - 20:00",
+    "au": "308-BICENTENARIO",
+    "c": " BICENTENARIO ",
+    "p": " INGENIERIA DE LA CONSTRUCCION ",
+    "doc": "1098738240"
+  },
+  {
+    "ac": " CALCULO DE FUNCIONES EN UNA VARIABLE ",
+    "g": "IC1",
+    "d": " MIERCOLES ",
+    "h": "15:00 - 16:00",
+    "au": "216-BICENTENARIO",
+    "c": " BICENTENARIO ",
+    "p": " INGENIERIA DE LA CONSTRUCCION ",
+    "doc": "GERSON"
+  },
+  {
+    "ac": " TOPOGRAFIA ",
+    "g": "IC1",
+    "d": " LUNES ",
+    "h": "16:00 - 17:00",
+    "au": "309-BICENTENARIO",
+    "c": " BICENTENARIO ",
+    "p": " INGENIERIA DE LA CONSTRUCCION ",
+    "doc": "JAVIER A"
+  },
+  {
+    "ac": " CALCULO DE FUNCIONES EN UNA VARIABLE ",
+    "g": "IC2",
+    "d": " VIERNES ",
+    "h": "9:00 - 10:00",
+    "au": "216-BICENTENARIO",
+    "c": " BICENTENARIO ",
+    "p": " INGENIERIA DE LA CONSTRUCCION ",
+    "doc": "GERSON"
+  },
+  {
+    "ac": " FUNDAMENTOS DE PROGRAMACIÓN ",
+    "g": "PF2",
+    "d": " MIERCOLES ",
+    "h": "18:00 - 19:00",
+    "au": "Informatica 3 - 126",
+    "c": " CONVENTO ",
+    "p": " CICLO BASICO ",
+    "doc": "NORBERTO TOLEDO"
+  },
+  {
+    "ac": " INTRODUCCION A LA ECONOMIA (Turismo) ",
+    "g": "T1",
+    "d": " MIERCOLES ",
+    "h": "14:00 - 15:00",
+    "au": "313-BICENTENARIO",
+    "c": " CONVENTO ",
+    "p": " TURISMO ",
+    "doc": "GUSTAVO"
+  },
+  {
+    "ac": " PROCESOS FISICOS ",
+    "g": "PR1",
+    "d": " MARTES ",
+    "h": "15:00 - 16:00",
+    "au": "301-AULA",
+    "c": " CONVENTO ",
+    "p": " PREUIS ",
+    "doc": "1098677440"
+  },
+  {
+    "ac": " PENSAMIENTO MATEMATICO ",
+    "g": "PR1",
+    "d": " MIERCOLES ",
+    "h": "10:00 - 11:00",
+    "au": "303-AULA",
+    "c": " CONVENTO ",
+    "p": " PREUIS ",
+    "doc": "63557882"
+  },
+  {
+    "ac": " PROCESOS QUIMICOS ",
+    "g": "PR1",
+    "d": " JUEVES ",
+    "h": "16:00 - 17:00",
+    "au": "302-AULA",
+    "c": " CONVENTO ",
+    "p": " PREUIS ",
+    "doc": "1101684165"
+  },
+  {
+    "ac": " LECTURA DE TEXTOS ACADEMICOS ",
+    "g": "PR1",
+    "d": " JUEVES ",
+    "h": "19:00 - 20:00",
+    "au": "215-AULA",
+    "c": " CONVENTO ",
+    "p": " PREUIS ",
+    "doc": "53165270"
+  },
+  {
+    "ac": " PENSAMIENTO MATEMATICO ",
+    "g": "PR2",
+    "d": " MIERCOLES ",
+    "h": "9:00 - 10:00",
+    "au": "301-AULA",
+    "c": " CONVENTO ",
+    "p": " PREUIS ",
+    "doc": "63557882"
+  },
+  {
+    "ac": " PROCESOS QUIMICOS ",
+    "g": "PR2",
+    "d": " MARTES ",
+    "h": "16:00 - 17:00",
+    "au": "304-AULA",
+    "c": " CONVENTO ",
+    "p": " PREUIS ",
+    "doc": "1101684165"
+  },
+  {
+    "ac": " LECTURA DE TEXTOS ACADEMICOS ",
+    "g": "PR2",
+    "d": " VIERNES ",
+    "h": "19:00 - 20:00",
+    "au": "215-AULA",
+    "c": " CONVENTO ",
+    "p": " PREUIS ",
+    "doc": "53165270"
+  },
+  {
+    "ac": " PENSAMIENTO MATEMATICO ",
+    "g": "PR3",
+    "d": " MIERCOLES ",
+    "h": "17:00 - 18:00",
+    "au": "212-AULA",
+    "c": " CONVENTO ",
+    "p": " PREUIS ",
+    "doc": "1063495107"
+  },
+  {
+    "ac": " PROCESOS QUIMICOS ",
+    "g": "PR3",
+    "d": " MIERCOLES ",
+    "h": "10:00 - 11:00",
+    "au": "305-AULA",
+    "c": " CONVENTO ",
+    "p": " PREUIS ",
+    "doc": "DIANA"
+  },
+  {
+    "ac": " LECTURA DE TEXTOS ACADEMICOS ",
+    "g": "PR3",
+    "d": " MIERCOLES ",
+    "h": "9:00 - 10:00",
+    "au": "302-AULA",
+    "c": " CONVENTO ",
+    "p": " PREUIS ",
+    "doc": "51638072"
+  },
+  {
+    "ac": " PROCESOS FISICOS ",
+    "g": "PR4",
+    "d": " MARTES ",
+    "h": "19:00 - 20:00",
+    "au": "303-AULA",
+    "c": " CONVENTO ",
+    "p": " PREUIS ",
+    "doc": "1101697371"
+  },
+  {
+    "ac": " PROCESOS QUIMICOS ",
+    "g": "PR4",
+    "d": " MARTES ",
+    "h": "15:00 - 16:00",
+    "au": "304-AULA",
+    "c": " CONVENTO ",
+    "p": " PREUIS ",
+    "doc": "1101684165"
+  },
+  {
+    "ac": " PROCESOS FISICOS ",
+    "g": "PR5",
+    "d": " MARTES ",
+    "h": "18:00 - 19:00",
+    "au": "303-AULA",
+    "c": " CONVENTO ",
+    "p": " PREUIS ",
+    "doc": "1101697371"
+  },
+  {
+    "ac": " LECTURA DE TEXTOS ACADEMICOS ",
+    "g": "PR5",
+    "d": " MIERCOLES ",
+    "h": "10:00 - 11:00",
+    "au": "116-AULA",
+    "c": " CONVENTO ",
+    "p": " PREUIS ",
+    "doc": "41496950"
+  },
+  {
+    "ac": " PROCESOS QUIMICOS ",
+    "g": "PR6",
+    "d": " MIERCOLES ",
+    "h": "11:00 - 12:00",
+    "au": "305-AULA",
+    "c": " CONVENTO ",
+    "p": " PREUIS ",
+    "doc": "DIANA C"
+  },
+  {
+    "ac": " PENSAMIENTO MATEMATICO ",
+    "g": "PR6",
+    "d": " MIERCOLES ",
+    "h": "11:00 - 12:00",
+    "au": "303-AULA",
+    "c": " CONVENTO ",
+    "p": " PREUIS ",
+    "doc": "63557882"
+  },
+  {
+    "ac": " PROCESOS FISICOS ",
+    "g": "PR6",
+    "d": " MIERCOLES ",
+    "h": "19:00 - 20:00",
+    "au": "303-AULA",
+    "c": " CONVENTO ",
+    "p": " PREUIS ",
+    "doc": "1101697371"
+  },
+  {
+    "ac": " LECTURA DE TEXTOS ACADEMICOS ",
+    "g": "PR6",
+    "d": " LUNES ",
+    "h": "9:00 - 10:00",
+    "au": "116-AULA",
+    "c": " CONVENTO ",
+    "p": " ARQUITECTURA ",
+    "doc": "41496950"
+  },
+  {
+    "ac": " LENGUA EXTRANJERA I: INGLES ",
+    "g": "AR1",
+    "d": " MARTES ",
+    "h": "15:00 - 16:00",
+    "au": "313-BICENTENARIO",
+    "c": " CONVENTO ",
+    "p": " ARQUITECTURA ",
+    "doc": "1098663011"
+  },
+  {
+    "ac": " TALLER DEL LENGUAJE ",
+    "g": "AR2",
+    "d": " LUNES ",
+    "h": "17:00 - 18:00",
+    "au": "301-AULA",
+    "c": " CONVENTO ",
+    "p": " ARQUITECTURA ",
+    "doc": "51638072"
+  },
+  {
+    "ac": " CALCULO DE FUNCIONES EN VARIAS VARIABLES ",
+    "g": "IC1",
+    "d": " MIERCOLES ",
+    "h": "16:00 - 17:00",
+    "au": "215-AULA",
+    "c": " CONVENTO ",
+    "p": " INGENIERIA DE LA CONSTRUCCION ",
+    "doc": "1063495107"
+  },
+  {
+    "ac": " MECANICA ",
+    "g": "IC1",
+    "d": " MARTES ",
+    "h": "14:00 - 15:00",
+    "au": "302-AULA",
+    "c": " CONVENTO ",
+    "p": " INGENIERIA DE LA CONSTRUCCION ",
+    "doc": "1019084667"
+  },
+  {
+    "ac": " ELECTROMAGNETISMO ",
+    "g": "IC1",
+    "d": " MARTES ",
+    "h": "15:00 - 16:00",
+    "au": "302-AULA",
+    "c": " CONVENTO ",
+    "p": " INGENIERIA DE LA CONSTRUCCION ",
+    "doc": "1019084667"
+  },
+  {
+    "ac": " SOCIOLOGIA ",
+    "g": "IC1",
+    "d": " MARTES ",
+    "h": "19:00 - 20:00",
+    "au": "302-AULA",
+    "c": " CONVENTO ",
+    "p": " INGENIERIA DE LA CONSTRUCCION ",
+    "doc": "53165270"
+  },
+  {
+    "ac": " TUTORIA MIDAS ",
+    "g": "S1",
+    "d": " MARTES ",
+    "h": "9:00 - 10:00",
+    "au": "116-AULA",
+    "c": " CONVENTO ",
+    "p": " CICLO BASICO ",
+    "doc": "1098677440"
+  },
+  {
+    "ac": " TUTORIA MIDAS ",
+    "g": "S1",
+    "d": " MARTES ",
+    "h": "16:00 - 18:00",
+    "au": "116-AULA",
+    "c": " CONVENTO ",
+    "p": " CICLO BASICO ",
+    "doc": "1098677440"
+  },
+  {
+    "ac": " CIRCUITOS ELECTRICOS I ",
+    "g": "A01",
+    "d": " MIERCOLES ",
+    "h": "10:00 - 11:00",
+    "au": "302-AULA",
+    "c": " CONVENTO ",
+    "p": " CICLO BASICO ",
+    "doc": "1098677440"
+  },
+  {
+    "ac": " CIRCUITOS ELECTRICOS II ",
+    "g": "A01",
+    "d": " MIERCOLES ",
+    "h": "11:00 - 12:00",
+    "au": "302-AULA",
+    "c": " CONVENTO ",
+    "p": " CICLO BASICO ",
+    "doc": "1098677440"
+  },
+  {
+    "ac": " ESTEQUIOMETRIA ",
+    "g": "A01",
+    "d": " MARTES ",
+    "h": "9:00 - 10:00",
+    "au": "305-AULA",
+    "c": " CONVENTO ",
+    "p": " CICLO BASICO ",
+    "doc": "DIANA_C"
+  },
+  {
+    "ac": " ENTORNO ECONOMICO ",
+    "g": "A01",
+    "d": " MIERCOLES ",
+    "h": "16:00 - 17:00",
+    "au": "302-AULA",
+    "c": " CONVENTO ",
+    "p": " CICLO BASICO ",
+    "doc": "13822902"
+  },
+  {
+    "ac": " MECANICA DE SOLIDOS ",
+    "g": "A01",
+    "d": " MARTES ",
+    "h": "9:00 - 10:00",
+    "au": "213-AULA",
+    "c": " CONVENTO ",
+    "p": " CICLO BASICO ",
+    "doc": "4978771"
+  },
+  {
+    "ac": " INGLES II ",
+    "g": "A01",
+    "d": " LUNES ",
+    "h": "10:00 - 11:00",
+    "au": "304-AULA",
+    "c": " CONVENTO ",
+    "p": " CICLO BASICO ",
+    "doc": "51841015"
+  },
+  {
+    "ac": " MATEMATICAS DISCRETAS ",
+    "g": "A01",
+    "d": " MIERCOLES ",
+    "h": "9:00 - 10:00",
+    "au": "Informatica 3 - 126",
+    "c": " CONVENTO ",
+    "p": " CICLO BASICO ",
+    "doc": "91108335"
+  },
+  {
+    "ac": " AUTOMATAS Y LENGUAJES FORMALES ",
+    "g": "A01",
+    "d": " LUNES ",
+    "h": "17:00 - 18:00",
+    "au": "Informatica 1 - 106",
+    "c": " CONVENTO ",
+    "p": " CICLO BASICO ",
+    "doc": "91108335"
+  },
+  {
+    "ac": " GEOMETRIA DESCRIPTIVA ",
+    "g": "A01",
+    "d": " MARTES ",
+    "h": "15:00 - 16:00",
+    "au": "115-AULA",
+    "c": " CONVENTO ",
+    "p": " CICLO BASICO ",
+    "doc": "91280204"
+  },
+  {
+    "ac": " DIBUJO EN INGENIERIA ",
+    "g": "A01",
+    "d": " MIERCOLES ",
+    "h": "10:00 - 11:00",
+    "au": "Informatica 3 - 126",
+    "c": " CONVENTO ",
+    "p": " CICLO BASICO ",
+    "doc": "91280204"
+  },
+  {
+    "ac": " DISEÑO GRAFICO ",
+    "g": "A01",
+    "d": " VIERNES ",
+    "h": "9:00 - 10:00",
+    "au": "Informatica 2 - 127",
+    "c": " CONVENTO ",
+    "p": " CICLO BASICO ",
+    "doc": "91079285"
+  },
+  {
+    "ac": " TOPOGRAFIA ",
+    "g": "A01",
+    "d": " LUNES ",
+    "h": "15:00 - 16:00",
+    "au": "301-AULA",
+    "c": " CONVENTO ",
+    "p": " CICLO BASICO ",
+    "doc": "JAVIER A"
+  },
+  {
+    "ac": " INTRODUCCION A LA INGENIERIA QUIMICA ",
+    "g": "A02",
+    "d": " JUEVES ",
+    "h": "9:00 - 10:00",
+    "au": "301-AULA",
+    "c": " CONVENTO ",
+    "p": " CICLO BASICO ",
+    "doc": "1101684165"
+  },
+  {
+    "ac": " INGLES I ",
+    "g": "A02",
+    "d": " MIERCOLES ",
+    "h": "12:00 - 13:00",
+    "au": "301-AULA",
+    "c": " CONVENTO ",
+    "p": " CICLO BASICO ",
+    "doc": "37947772"
+  },
+  {
+    "ac": " INGLES II ",
+    "g": "A02",
+    "d": " MARTES ",
+    "h": "14:00 - 15:00",
+    "au": "304-AULA",
+    "c": " CONVENTO ",
+    "p": " CICLO BASICO ",
+    "doc": "51841015"
+  },
+  {
+    "ac": " GEOMETRIA DESCRIPTIVA ",
+    "g": "A02",
+    "d": " MARTES ",
+    "h": "16:00 - 17:00",
+    "au": "114-AULA",
+    "c": " CONVENTO ",
+    "p": " CICLO BASICO ",
+    "doc": "91280204"
+  },
+  {
+    "ac": " ALGEBRA LINEAL I ",
+    "g": "B01",
+    "d": " JUEVES ",
+    "h": "10:00 - 11:00",
+    "au": "303-AULA",
+    "c": " CONVENTO ",
+    "p": " CICLO BASICO ",
+    "doc": "EDWAR"
+  },
+  {
+    "ac": " GESTION CONTABLE ",
+    "g": "B01",
+    "d": " MARTES ",
+    "h": "10:00 - 11:00",
+    "au": "304-AULA",
+    "c": " CONVENTO ",
+    "p": " CICLO BASICO ",
+    "doc": "13822902"
+  },
+  {
+    "ac": " CALCULO I ",
+    "g": "B01",
+    "d": " JUEVES ",
+    "h": "9:00 - 10:00",
+    "au": "122-AULA",
+    "c": " CONVENTO ",
+    "p": " CICLO BASICO ",
+    "doc": "13831457"
+  },
+  {
+    "ac": " INGLES II ",
+    "g": "B01",
+    "d": " VIERNES ",
+    "h": "10:00 - 11:00",
+    "au": "301-AULA",
+    "c": " CONVENTO ",
+    "p": " CICLO BASICO ",
+    "doc": "37947772"
+  },
+  {
+    "ac": " FISICA II ",
+    "g": "B01",
+    "d": " JUEVES ",
+    "h": "16:00 - 17:00",
+    "au": "123-AULA",
+    "c": " CONVENTO ",
+    "p": " CICLO BASICO ",
+    "doc": "74182831"
+  },
+  {
+    "ac": " FISICA I ",
+    "g": "B01",
+    "d": " JUEVES ",
+    "h": "8:00 - 9:00",
+    "au": "114-AULA",
+    "c": " CONVENTO ",
+    "p": " CICLO BASICO ",
+    "doc": "1098658724"
+  },
+  {
+    "ac": " CALCULO II ",
+    "g": "B01",
+    "d": " MIERCOLES ",
+    "h": "14:00 - 15:00",
+    "au": "215-AULA",
+    "c": " CONVENTO ",
+    "p": " CICLO BASICO ",
+    "doc": "1063495107"
+  },
+  {
+    "ac": " TALLER DEL LENGUAJE ",
+    "g": "B01",
+    "d": " JUEVES ",
+    "h": "15:00 - 16:00",
+    "au": "114-AULA",
+    "c": " CONVENTO ",
+    "p": " CICLO BASICO ",
+    "doc": "5764876"
+  },
+  {
+    "ac": " CALCULO III ",
+    "g": "B02",
+    "d": " MARTES ",
+    "h": "10:00 - 11:00",
+    "au": "303-AULA",
+    "c": " CONVENTO ",
+    "p": " CICLO BASICO ",
+    "doc": "EDWAR"
+  },
+  {
+    "ac": " FISICA II ",
+    "g": "B02",
+    "d": " MARTES ",
+    "h": "18:00 - 19:00",
+    "au": "211-AULA",
+    "c": " CONVENTO ",
+    "p": " CICLO BASICO ",
+    "doc": "1019084667"
+  },
+  {
+    "ac": " FISICA I ",
+    "g": "B02",
+    "d": " VIERNES ",
+    "h": "8:00 - 9:00",
+    "au": "114-AULA",
+    "c": " CONVENTO ",
+    "p": " CICLO BASICO ",
+    "doc": "1098658724"
+  },
+  {
+    "ac": " FISICA II ",
+    "g": "C01",
+    "d": " MARTES ",
+    "h": "9:00 - 10:00",
+    "au": "211-AULA",
+    "c": " CONVENTO ",
+    "p": " CICLO BASICO ",
+    "doc": "1049638550"
+  },
+  {
+    "ac": " CALCULO II ",
+    "g": "C01",
+    "d": " MIERCOLES ",
+    "h": "15:00 - 16:00",
+    "au": "211-AULA",
+    "c": " CONVENTO ",
+    "p": " CICLO BASICO ",
+    "doc": "1063495107"
+  },
+  {
+    "ac": " ALGEBRA LINEAL I ",
+    "g": "C01",
+    "d": " JUEVES ",
+    "h": "14:00 - 15:00",
+    "au": "211-AULA",
+    "c": " CONVENTO ",
+    "p": " CICLO BASICO ",
+    "doc": "1063495107"
+  },
+  {
+    "ac": " BASES DE DATOS 1 ",
+    "g": "C01",
+    "d": " MARTES ",
+    "h": "7:00 - 8:00",
+    "au": "Informatica 2 - 127",
+    "c": " CONVENTO ",
+    "p": " CICLO BASICO ",
+    "doc": "1100957244"
+  },
+  {
+    "ac": " INGLES I ",
+    "g": "C01",
+    "d": " JUEVES ",
+    "h": "12:00 - 13:00",
+    "au": "301-AULA",
+    "c": " CONVENTO ",
+    "p": " CICLO BASICO ",
+    "doc": "37947772"
+  },
+  {
+    "ac": " INTROD. ING. ELECTRICA Y ELECTRONICA ",
+    "g": "C01",
+    "d": " MARTES ",
+    "h": "9:00 - 10:00",
+    "au": "301-AULA",
+    "c": " CONVENTO ",
+    "p": " CICLO BASICO ",
+    "doc": "63557882"
+  },
+  {
+    "ac": " FISICA III ",
+    "g": "C01",
+    "d": " JUEVES ",
+    "h": "14:00 - 15:00",
+    "au": "116-AULA",
+    "c": " CONVENTO ",
+    "p": " CICLO BASICO ",
+    "doc": "74182831"
+  },
+  {
+    "ac": " FISICA I ",
+    "g": "C01",
+    "d": " VIERNES ",
+    "h": "16:00 - 17:00",
+    "au": "114-AULA",
+    "c": " CONVENTO ",
+    "p": " CICLO BASICO ",
+    "doc": "91106181"
+  },
+  {
+    "ac": " DIBUJO DE MAQUINAS ",
+    "g": "C01",
+    "d": " MIERCOLES ",
+    "h": "9:00 - 10:00",
+    "au": "Informatica 2 - 127",
+    "c": " CONVENTO ",
+    "p": " CICLO BASICO ",
+    "doc": "91280204"
+  },
+  {
+    "ac": " ECUACIONES DIFERENCIALES ",
+    "g": "C01",
+    "d": " SABADO ",
+    "h": "17:00 - 18:00",
+    "au": "120-AULA",
+    "c": " CONVENTO ",
+    "p": " CICLO BASICO ",
+    "doc": "YZEL"
+  },
+  {
+    "ac": " RESISTENCIA DE MATERIALES ",
+    "g": "C01",
+    "d": " VIERNES ",
+    "h": "19:00 - 20:00",
+    "au": "211-AULA",
+    "c": " CONVENTO ",
+    "p": " CICLO BASICO ",
+    "doc": "91079285"
+  },
+  {
+    "ac": " TALLER DEL LENGUAJE ",
+    "g": "C01",
+    "d": " MIERCOLES ",
+    "h": "17:00 - 18:00",
+    "au": "302-AULA",
+    "c": " CONVENTO ",
+    "p": " CICLO BASICO ",
+    "doc": "51638072"
+  },
+  {
+    "ac": " INGLES I ",
+    "g": "C02",
+    "d": " MARTES ",
+    "h": "17:00 - 18:00",
+    "au": "304-AULA",
+    "c": " CONVENTO ",
+    "p": " CICLO BASICO ",
+    "doc": "51841015"
+  },
+  {
+    "ac": " FISICA II ",
+    "g": "C02",
+    "d": " JUEVES ",
+    "h": "7:00 - 8:00",
+    "au": "212-AULA",
+    "c": " CONVENTO ",
+    "p": " CICLO BASICO ",
+    "doc": "1049638550"
+  },
+  {
+    "ac": " FISICA II ",
+    "g": "C02",
+    "d": " JUEVES ",
+    "h": "7:00 - 8:00",
+    "au": "114-AULA",
+    "c": " CONVENTO ",
+    "p": " CICLO BASICO ",
+    "doc": "1098658724"
+  },
+  {
+    "ac": " ECUACIONES DIFERENCIALES ",
+    "g": "C03",
+    "d": " MIERCOLES ",
+    "h": "16:00 - 17:00",
+    "au": "116-AULA",
+    "c": " CONVENTO ",
+    "p": " CICLO BASICO ",
+    "doc": "GERSON"
+  },
+  {
+    "ac": " BASES INFORMATICAS ",
+    "g": "D01",
+    "d": " JUEVES ",
+    "h": "16:00 - 17:00",
+    "au": "Informatica 2 - 127",
+    "c": " CONVENTO ",
+    "p": " CICLO BASICO ",
+    "doc": "DIANAC"
+  },
+  {
+    "ac": " ALGEBRA LINEAL I ",
+    "g": "E01",
+    "d": " JUEVES ",
+    "h": "15:00 - 16:00",
+    "au": "211-AULA",
+    "c": " CONVENTO ",
+    "p": " CICLO BASICO ",
+    "doc": "1063495107"
+  },
+  {
+    "ac": " ETICA CIUDADANA ",
+    "g": "E01",
+    "d": " MIERCOLES ",
+    "h": "16:00 - 17:00",
+    "au": "304-AULA",
+    "c": " CONVENTO ",
+    "p": " CICLO BASICO ",
+    "doc": "1098636876"
+  },
+  {
+    "ac": " ESTRUCTURAS COMPUTACIONALES ",
+    "g": "E01",
+    "d": " LUNES ",
+    "h": "19:00 - 20:00",
+    "au": "Informatica 2 - 127",
+    "c": " CONVENTO ",
+    "p": " CICLO BASICO ",
+    "doc": "1100957244"
+  },
+  {
+    "ac": " INTRODUCCION A LA INGENIERIA INDUSTRIAL ",
+    "g": "E01",
+    "d": " JUEVES ",
+    "h": "9:00 - 10:00",
+    "au": "303-AULA",
+    "c": " CONVENTO ",
+    "p": " CICLO BASICO ",
+    "doc": "1101690405"
+  },
+  {
+    "ac": " MECANICA ANALITICA ",
+    "g": "E01",
+    "d": " JUEVES ",
+    "h": "10:00 - 11:00",
+    "au": "306-AULA",
+    "c": " CONVENTO ",
+    "p": " CICLO BASICO ",
+    "doc": "1101697947"
+  },
+  {
+    "ac": " INGLES I ",
+    "g": "E01",
+    "d": " LUNES ",
+    "h": "16:00 - 17:00",
+    "au": "304-AULA",
+    "c": " CONVENTO ",
+    "p": " CICLO BASICO ",
+    "doc": "51841015"
+  },
+  {
+    "ac": " MATERIALES I ",
+    "g": "E01",
+    "d": " MARTES ",
+    "h": "15:00 - 16:00",
+    "au": "306-AULA",
+    "c": " CONVENTO ",
+    "p": " CICLO BASICO ",
+    "doc": "91106181"
+  },
+  {
+    "ac": " GEOMETRIA DESCRIPTIVA ",
+    "g": "E01",
+    "d": " MARTES ",
+    "h": "17:00 - 18:00",
+    "au": "114-AULA",
+    "c": " CONVENTO ",
+    "p": " CICLO BASICO ",
+    "doc": "91280204"
+  },
+  {
+    "ac": " FISICA III ",
+    "g": "E01",
+    "d": " VIERNES ",
+    "h": "9:00 - 10:00",
+    "au": "114-AULA",
+    "c": " CONVENTO ",
+    "p": " CICLO BASICO ",
+    "doc": "1098658724"
+  },
+  {
+    "ac": " CALCULO I ",
+    "g": "E01",
+    "d": " SABADO ",
+    "h": "15:00 - 16:00",
+    "au": "121-AULA",
+    "c": " CONVENTO ",
+    "p": " CICLO BASICO ",
+    "doc": "91344823"
+  },
+  {
+    "ac": " GEOMETRIA DESCRIPTIVA ",
+    "g": "E02",
+    "d": " JUEVES ",
+    "h": "11:00 - 12:00",
+    "au": "306-AULA",
+    "c": " CONVENTO ",
+    "p": " CICLO BASICO ",
+    "doc": "1101697947"
+  },
+  {
+    "ac": " ALGEBRA LINEAL I ",
+    "g": "E02",
+    "d": " MIERCOLES ",
+    "h": "8:00 - 9:00",
+    "au": "122-AULA",
+    "c": " CONVENTO ",
+    "p": " CICLO BASICO ",
+    "doc": "13831457"
+  },
+  {
+    "ac": " CALCULO I ",
+    "g": "E02",
+    "d": " JUEVES ",
+    "h": "10:00 - 11:00",
+    "au": "114-AULA",
+    "c": " CONVENTO ",
+    "p": " CICLO BASICO ",
+    "doc": "GERSON"
+  },
+  {
+    "ac": " QUIMICA BASICA ",
+    "g": "E02",
+    "d": " MARTES ",
+    "h": "14:00 - 15:00",
+    "au": "114-AULA",
+    "c": " CONVENTO ",
+    "p": " CICLO BASICO ",
+    "doc": "37558668"
+  },
+  {
+    "ac": " ALGEBRA LINEAL I ",
+    "g": "E03",
+    "d": " JUEVES ",
+    "h": "11:00 - 12:00",
+    "au": "303-AULA",
+    "c": " CONVENTO ",
+    "p": " CICLO BASICO ",
+    "doc": "EDWAR"
+  },
+  {
+    "ac": " CALCULO I ",
+    "g": "E03",
+    "d": " MIERCOLES ",
+    "h": "9:00 - 10:00",
+    "au": "116-AULA",
+    "c": " CONVENTO ",
+    "p": " CICLO BASICO ",
+    "doc": "GERSON"
+  },
+  {
+    "ac": " CALCULO I ",
+    "g": "E04",
+    "d": " SABADO ",
+    "h": "15:00 - 16:00",
+    "au": "120-AULA",
+    "c": " CONVENTO ",
+    "p": " CICLO BASICO ",
+    "doc": "YZEL"  },
+  {
+    "ac": " CALCULO I ",
+    "g": "E06",
+    "d": " VIERNES ",
+    "h": "15:00 - 16:00",
+    "au": "212-AULA",
+    "c": " CONVENTO ",
+    "p": " CICLO BASICO ",
+    "doc": "1100221785"
+  },
+  {
+    "ac": " FISICA III ",
+    "g": "F01",
+    "d": " MIERCOLES ",
+    "h": "8:00 - 9:00",
+    "au": "301-AULA",
+    "c": " CONVENTO ",
+    "p": " CICLO BASICO ",
+    "doc": "1049638550"
+  },
+  {
+    "ac": " ALGEBRA LINEAL II ",
+    "g": "F01",
+    "d": " VIERNES ",
+    "h": "10:00 - 11:00",
+    "au": "303-AULA",
+    "c": " CONVENTO ",
+    "p": " CICLO BASICO ",
+    "doc": "EDWAR"
+  },
+  {
+    "ac": " ESTRUCTURAS COMPUTACIONALES ",
+    "g": "F01",
+    "d": " LUNES ",
+    "h": "7:00 - 8:00",
+    "au": "Informatica 2 - 127",
+    "c": " CONVENTO ",
+    "p": " CICLO BASICO ",
+    "doc": "1100957244"
+  },
+  {
+    "ac": " ANALISIS DE VARIABLES DE PROCESOS ",
+    "g": "F01",
+    "d": " VIERNES ",
+    "h": "9:00 - 10:00",
+    "au": "305-AULA",
+    "c": " CONVENTO ",
+    "p": " CICLO BASICO ",
+    "doc": "DIANA_C"
+  },
+  {
+    "ac": " INGLES II ",
+    "g": "F01",
+    "d": " MARTES ",
+    "h": "17:00 - 18:00",
+    "au": "301-AULA",
+    "c": " CONVENTO ",
+    "p": " CICLO BASICO ",
+    "doc": "37947772"
+  },
+  {
+    "ac": " GEOLOGIA PARA INGENIEROS ",
+    "g": "F01",
+    "d": " MIERCOLES ",
+    "h": "16:00 - 17:00",
+    "au": "305-AULA",
+    "c": " CONVENTO ",
+    "p": " CICLO BASICO ",
+    "doc": "40037409"
+  },
+  {
+    "ac": " ESTATICA ",
+    "g": "F01",
+    "d": " VIERNES ",
+    "h": "9:00 - 10:00",
+    "au": "212-AULA",
+    "c": " CONVENTO ",
+    "p": " CICLO BASICO ",
+    "doc": "4978771"
+  },
+  {
+    "ac": " MATERIALES II ",
+    "g": "F01",
+    "d": " JUEVES ",
+    "h": "7:00 - 8:00",
+    "au": "306-AULA",
+    "c": " CONVENTO ",
+    "p": " CICLO BASICO ",
+    "doc": "91106181"
+  },
+  {
+    "ac": " PROGRAMACION ORIENTADA A OBJETOS ",
+    "g": "F01",
+    "d": " LUNES ",
+    "h": "16:00 - 17:00",
+    "au": "Informatica 4 - 207",
+    "c": " CONVENTO ",
+    "p": " CICLO BASICO ",
+    "doc": "91108335"
+  },
+  {
+    "ac": " METODOS NUMERICOS ",
+    "g": "F01",
+    "d": " MARTES ",
+    "h": "15:00 - 16:00",
+    "au": "Informatica 1 - 106",
+    "c": " CONVENTO ",
+    "p": " CICLO BASICO ",
+    "doc": "91108391"
+  },
+  {
+    "ac": " CALCULO II ",
+    "g": "F01",
+    "d": " SABADO ",
+    "h": "16:00 - 17:00",
+    "au": "120-AULA",
+    "c": " CONVENTO ",
+    "p": " CICLO BASICO ",
+    "doc": "YZEL"
+  },
+  {
+    "ac": " CALCULO III ",
+    "g": "F01",
+    "d": " VIERNES ",
+    "h": "14:00 - 15:00",
+    "au": "121-AULA",
+    "c": " CONVENTO ",
+    "p": " CICLO BASICO ",
+    "doc": "91344823"
+  },
+  {
+    "ac": " DINAMICA ",
+    "g": "F01",
+    "d": " VIERNES ",
+    "h": "18:00 - 19:00",
+    "au": "214-AULA",
+    "c": " CONVENTO ",
+    "p": " CICLO BASICO ",
+    "doc": "91290492"
+  },
+  {
+    "ac": " QUIMICA I ",
+    "g": "F01",
+    "d": " MIERCOLES ",
+    "h": "16:00 - 17:00",
+    "au": "211-AULA",
+    "c": " CONVENTO ",
+    "p": " CICLO BASICO ",
+    "doc": "37558668"
+  },
+  {
+    "ac": " CALCULO II ",
+    "g": "F02",
+    "d": " VIERNES ",
+    "h": "16:00 - 17:00",
+    "au": "211-AULA",
+    "c": " CONVENTO ",
+    "p": " CICLO BASICO ",
+    "doc": "1100221785"
+  },
+  {
+    "ac": " FISICA I ",
+    "g": "G01",
+    "d": " VIERNES ",
+    "h": "15:00 - 16:00",
+    "au": "211-AULA",
+    "c": " CONVENTO ",
+    "p": " CICLO BASICO ",
+    "doc": "1049638550"
+  },
+  {
+    "ac": " ETICA CIUDADANA ",
+    "g": "G01",
+    "d": " JUEVES ",
+    "h": "17:00 - 18:00",
+    "au": "305-AULA",
+    "c": " CONVENTO ",
+    "p": " CICLO BASICO ",
+    "doc": "1098636876"
+  },
+  {
+    "ac": " TERMODINAMICA I (INDUSTRIAL) ",
+    "g": "G01",
+    "d": " MARTES ",
+    "h": "7:00 - 8:00",
+    "au": "303-AULA",
+    "c": " CONVENTO ",
+    "p": " CICLO BASICO ",
+    "doc": "1101697371"
+  },
+  {
+    "ac": " ESTRUCTURAS DE DATOS Y ANALISIS DE ALGORITMOS ",
+    "g": "G01",
+    "d": " VIERNES ",
+    "h": "17:00 - 18:00",
+    "au": "Informatica 4 - 207",
+    "c": " CONVENTO ",
+    "p": " CICLO BASICO ",
+    "doc": "91475635"
+  },
+  {
+    "ac": " PROGRAMACION DE COMPUTADORES I ",
+    "g": "G01",
+    "d": " LUNES ",
+    "h": "17:00 - 18:00",
+    "au": "Informatica 4 - 207",
+    "c": " CONVENTO ",
+    "p": " CICLO BASICO ",
+    "doc": "91475635"
+  },
+  {
+    "ac": " PROGRAMACION DE COMPUTADORES II ",
+    "g": "G01",
+    "d": " MARTES ",
+    "h": "17:00 - 18:00",
+    "au": "Informatica 3 - 126",
+    "c": " CONVENTO ",
+    "p": " CICLO BASICO ",
+    "doc": "91475635"
+  },
+  {
+    "ac": " QUIMICA II ",
+    "g": "G01",
+    "d": " LUNES ",
+    "h": "19:00 - 20:00",
+    "au": "301-AULA",
+    "c": " CONVENTO ",
+    "p": " CICLO BASICO ",
+    "doc": "46386229"
+  },
+  {
+    "ac": " CALCULO III ",
+    "g": "G01",
+    "d": " SABADO ",
+    "h": "16:00 - 17:00",
+    "au": "121-AULA",
+    "c": " CONVENTO ",
+    "p": " CICLO BASICO ",
+    "doc": "91344823"
+  },
+  {
+    "ac": " ELECTRICIDAD Y ELECTRÓNICA ",
+    "g": "H01",
+    "d": " LUNES ",
+    "h": "18:00 - 19:00",
+    "au": "301-AULA",
+    "c": " CONVENTO ",
+    "p": " CICLO BASICO ",
+    "doc": "1098677440"
+  },
+  {
+    "ac": " QUIMICA BASICA ",
+    "g": "PB1",
+    "d": " JUEVES ",
+    "h": "10:00 - 11:00",
+    "au": "116-AULA",
+    "c": " CONVENTO ",
+    "p": " CICLO BASICO ",
+    "doc": "37558668"
+  },
+  {
+    "ac": " BIOLOGIA PARA INGENIEROS ",
+    "g": "PE1",
+    "d": " LUNES ",
+    "h": "18:00 - 19:00",
+    "au": "215-AULA",
+    "c": " CONVENTO ",
+    "p": " CICLO BASICO ",
+    "doc": "46370387"
+  },
+  {
+    "ac": " BIOLOGIA PARA INGENIEROS ",
+    "g": "PE2",
+    "d": " MARTES ",
+    "h": "18:00 - 19:00",
+    "au": "215-AULA",
+    "c": " CONVENTO ",
+    "p": " CICLO BASICO ",
+    "doc": "46370387"
+  },
+  {
+    "ac": " TALLER DEL LENGUAJE ",
+    "g": "PE2",
+    "d": " JUEVES ",
+    "h": "16:00 - 17:00",
+    "au": "114-AULA",
+    "c": " CONVENTO ",
+    "p": " CICLO BASICO ",
+    "doc": "5764876"
+  },
+  {
+    "ac": " BIOLOGIA PARA INGENIEROS ",
+    "g": "PE3",
+    "d": " MARTES ",
+    "h": "19:00 - 20:00",
+    "au": "215-AULA",
+    "c": " CONVENTO ",
+    "p": " CICLO BASICO ",
+    "doc": "46370387"
+  }
+    ];
+
+    window.onload = () => { poblarSelects(baseDeDatos); };
+
+    function validarAcceso() {
+        const input = document.getElementById('docId').value.toUpperCase().trim();
+        const errorMsg = document.getElementById('error-msg');
+        
+        if (input === "") {
+            mostrarTabla([]);
+            errorMsg.style.display = 'none';
+            return;
+        }
+
+        // Búsqueda flexible en Actividad o en el campo ID (doc)
+        const resultados = baseDeDatos.filter(fila => {
+            const matchActividad = fila.ac.toUpperCase().includes(input);
+            const matchDoc = fila.doc && fila.doc.toUpperCase().includes(input);
+            return matchActividad || matchDoc;
+        });
+
+        if (resultados.length > 0) {
+            errorMsg.style.display = 'none';
+            mostrarTabla(resultados);
+            document.getElementById('search-info').textContent = "Búsqueda: " + input;
+        } else {
+            errorMsg.style.display = 'block';
+            mostrarTabla([]);
+            document.getElementById('search-info').textContent = "";
+        }
+    }
+
+    function poblarSelects(fuente) {
+        const llenarSelect = (id, key, texto) => {
+            const select = document.getElementById(id);
+            let valores = [...new Set(fuente.map(item => item[key]))];
+            
+            if (key === 'd') {
+                valores.sort((a, b) => mapaDias[a] - mapaDias[b]);
+            } else {
+                valores.sort();
+            }
+
+            select.innerHTML = `<option value="">${texto}</option>`;
+            valores.forEach(val => {
+                const opt = document.createElement('option');
+                opt.value = val; opt.textContent = val;
+                select.appendChild(opt);
+            });
+        };
+        llenarSelect('f-act', 'ac', 'Todas las Materias');
+        llenarSelect('f-dia', 'd', 'Cualquier Día');
+        llenarSelect('f-pro', 'p', 'Todos los Programas');
+        llenarSelect('f-cam', 'c', 'Todos los Campus');
+    }
+
+    function mostrarTabla(lista) {
+        const cuerpo = document.getElementById('cuerpo');
+        cuerpo.innerHTML = "";
+        
+        if (lista.length === 0) {
+            cuerpo.innerHTML = '<tr><td colspan="7">No se encontraron resultados.</td></tr>';
+            return;
+        }
+
+        // ORDENAMIENTO CRONOLÓGICO: Lunes -> Viernes -> Sábado
+        lista.sort((a, b) => {
+            const diaA = mapaDias[a.d] || 99;
+            const diaB = mapaDias[b.d] || 99;
+            if (diaA !== diaB) return diaA - diaB;
+            return a.h.localeCompare(b.h); // Ordenar por hora si es el mismo día
+        });
+
+        lista.forEach(r => {
+            cuerpo.innerHTML += `<tr>
+                <td>${r.ac}</td><td>${r.g}</td><td>${r.d}</td>
+                <td>${r.h}</td><td>${r.au}</td><td>${r.c}</td><td>${r.p}</td>
+            </tr>`;
+        });
+    }
+
+    function filtrar() {
+        const fAct = document.getElementById('f-act').value;
+        const fDia = document.getElementById('f-dia').value;
+        const fPro = document.getElementById('f-pro').value;
+        const fCam = document.getElementById('f-cam').value;
+
+        const resultado = baseDeDatos.filter(d => 
+            (!fAct || d.ac === fAct) &&
+            (!fDia || d.d === fDia) &&
+            (!fPro || d.p === fPro) &&
+            (!fCam || d.c === fCam)
+        );
+        mostrarTabla(resultado);
+    }
+
+    function limpiar() {
+        document.getElementById('docId').value = "";
+        document.getElementById('search-info').textContent = "";
+        document.getElementById('error-msg').style.display = 'none';
+        document.querySelectorAll('select').forEach(s => s.selectedIndex = 0);
+        document.getElementById('cuerpo').innerHTML = '<tr><td colspan="7">Ingrese un criterio para ver los resultados.</td></tr>';
+    }
+</script>
+
+</body>
+</html>
